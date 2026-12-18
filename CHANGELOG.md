@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Scalar matmul against q1_58 (BitNet-style ternary) weights, `eosi_scalar_matmul_q1_58()`, wired into the scalar backend's `matmul_q` dispatcher. Each weight is {-1, 0, +1} times a shared f16 block scale, five trits packed per byte, 160 elements in 36 bytes; K must be a whole number of blocks. The AVX2 and NEON `matmul_q` dispatchers fall back to this kernel for q1_58, as they already do for q8_0, and `matmul_w` in the text modality routes q1_58 through `matmul_q`. There is no SIMD q1_58 kernel yet and the .eosm and GGUF readers still reject q1_58 tensors, so this is not reachable from a model file; the scalar kernel is the oracle the Phase-2 SIMD follow-up is tested against.
+
 ### Fixed
 
 - `eos_caps()` reports `eosm_max_version` 1 when the `.eosm` v1 reader, writer and converter are compiled in, and 0 when the format is excluded from the build. It was hardcoded to 0 from Phase 0, so `eosllm-cli --caps` advertised no on-disk `.eosm` support even though the v1 write path ships and is covered by the round-trip tests. The server's `GET /caps` now reports the same value, which it never exposed at all.
